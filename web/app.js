@@ -68,10 +68,12 @@ function award(outcome) {
 }
 
 // ---------- Sound and wake lock ----------
+// Inside the iPhone app, these messages reach ios/Crumbluff/GameView.swift. On the web they do nothing.
+const native = msg => window.webkit?.messageHandlers?.game?.postMessage(msg);
 let audio, wake;
 const unlock = () => { try { audio ??= new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch {} };
 function ding() {
-  navigator.vibrate?.([200, 100, 200]);
+  native('time'); navigator.vibrate?.([200, 100, 200]);
   if (!audio) return;
   [0, .28, .56].forEach((t, i) => {
     const o = audio.createOscillator(), g = audio.createGain(), at = audio.currentTime + t;
@@ -159,6 +161,7 @@ function draw() {
   $('meta[name=theme-color]').content = S.screen === 'deal' ? CAST[S.round.people[S.round.turn].cast].bg : S.screen === 'result' ? '#e5391f' : '#ffc62e';
   if (S.screen === 'deal') bindLid();
   if (S.screen !== 'home') awake();
+  native(S.screen === 'home' ? 'sleep' : 'awake');
   save();
 }
 
@@ -190,7 +193,7 @@ function bindLid() {
     if (from === null) return;
     const y = Math.max(0, Math.min(from - e.clientY, lid.offsetWidth * .72));
     if (y > 4) fill();
-    if (y > lid.offsetWidth * .42) far = true;
+    if (y > lid.offsetWidth * .42 && !far) { far = true; native('tap'); }
     lift(y);
   };
   lid.onpointerup = lid.onpointercancel = close;
@@ -221,7 +224,8 @@ const sheets = {
     <li>Take turns saying one word about the secret. Too obvious helps the imposter. Too vague makes you look guilty.</li>
     <li>Go round again if you like, then vote on who’s faking.</li>
     <li>If you catch the imposter, they get one guess at the word to save themselves.</li></ol>
-    <p class="note">Scores are optional. A clean catch gives everyone else 1 point. An imposter earns 1 for guessing the word, or 2 for getting away with it.</p></div>
+    <p class="note">Scores are optional. A clean catch gives everyone else 1 point. An imposter earns 1 for guessing the word, or 2 for getting away with it.</p>
+    <div class="tools"><button data-do="privacy">Privacy</button></div></div>
     <div class="bottom"><button class="go" data-do="close">Let’s play</button></div>`,
   players: () => top(`${S.players.length} players`) + `<div class="scroll"><div class="seats">${S.players.map((p, i) => `<div class="seat" data-id="${p.id}">
       <button class="grip" id="grip-${p.id}" aria-label="Move ${esc(label(p, i))}. Drag, or use the up and down arrow keys">${GRIP}</button>
@@ -241,6 +245,9 @@ const sheets = {
     <label class="field"><span>Words, one per line</span><textarea id="pack-words" placeholder="Sunburn, Red&#10;Lost luggage, Panic&#10;Hotel breakfast">${esc(editing.text)}</textarea></label>
     <p class="note">Add a comma and a clue if you want one. Words without a clue show the pack name instead.</p><p class="note" id="pack-error" role="alert" style="color:#a3200c;font-weight:800"></p></div>
     <div class="bottom"><button class="go" data-do="keep">Save pack</button>${editing.id ? '<button class="link" data-do="bin">Delete this pack</button>' : ''}</div>`,
+  privacy: () => top('Privacy') + `<div class="scroll"><p style="padding-block:12px">Player names, word packs, scores and settings stay on this device. Crumbluff has no accounts, ads or tracking, and never sends what you type anywhere.</p>
+    <p>To erase everything, delete the app, or clear this site’s data in your browser.</p></div>
+    <div class="bottom"><button class="go" data-do="rules">Back to the rules</button></div>`,
   quit: () => top('End this round?') + `<div class="bottom" style="border:0"><button class="go" data-do="menu">End round</button><button class="link" data-do="close">Keep playing</button></div>`,
 };
 let open = null;
@@ -320,7 +327,7 @@ const player = id => S.players.find(p => p.id === +id);
 // ---------- Actions ----------
 const home = f => () => { f(); draw(); };
 const acts = {
-  rules: () => show('rules'), players: () => show('players'), packs: () => show('packs'), quit: () => show('quit'), close: () => sheet.close(),
+  rules: () => show('rules'), privacy: () => show('privacy'), players: () => show('players'), packs: () => show('packs'), quit: () => show('quit'), close: () => sheet.close(),
   fewer: home(() => S.bluffers--), extra: home(() => S.bluffers++), surprise: home(() => S.surprise = !S.surprise),
   clue: v => { S.clue = v; draw(); },
   shorter: home(() => S.minutes = TIMES[TIMES.indexOf(S.minutes) - 1]), longer: home(() => S.minutes = TIMES[TIMES.indexOf(S.minutes) + 1]),

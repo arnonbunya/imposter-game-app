@@ -1,0 +1,41 @@
+# Builds the iPhone app and checks the game really opens in it. Runs only when the ios folder changes.
+name: iPhone app
+on:
+  push:
+    paths: ['ios/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: xcodebuild -version && xcodebuild -project ios/Crumbluff.xcodeproj -scheme Crumbluff -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build CODE_SIGNING_ALLOWED=NO build | tail -40
+      - name: Open the game in a simulator and read the screen
+        run: |
+          set -e
+          APP=ios/build/Build/Products/Release-iphonesimulator/Crumbluff.app
+          ls -R "$APP" | head -40
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print(next(d['udid'] for r,ds in json.load(sys.stdin)['devices'].items() if 'iOS' in r for d in ds if 'iPhone' in d['name']))")
+          xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID" -b
+          xcrun simctl install "$ID" "$APP" && xcrun simctl launch "$ID" com.arnonbunya.crumbluff
+          sleep 12
+          xcrun simctl io "$ID" screenshot shot.png
+          cat > /tmp/read.swift <<'SWIFT'
+          import Vision
+          import Foundation
+          let r = VNRecognizeTextRequest()
+          try VNImageRequestHandler(url: URL(fileURLWithPath: "shot.png")).perform([r])
+          print((r.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n"))
+          SWIFT
+          swift /tmp/read.swift | tee text.txt
+          grep -q "Start round" text.txt && grep -q "Imposters" text.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: screenshot, path: shot.png, if-no-files-found: ignore }

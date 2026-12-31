@@ -1,7 +1,7 @@
 // Offline support. The whole game is saved on install and always served from that copy, so it opens
 // instantly with no signal. Each launch checks for a newer version in the background and swaps it in
 // only if every file arrived, ready for the next launch.
-const CACHE = 'bluffet';
+const CACHE = 'crumbluff';
 const FILES = ['./', 'style.css', 'words.js', 'art.js', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png',
   'fonts/figtree-latin-wght-normal.woff2', 'fonts/figtree-latin-ext-wght-normal.woff2', 'fonts/shrikhand-latin-400-normal.woff2', 'fonts/shrikhand-latin-ext-400-normal.woff2'];
 
@@ -16,8 +16,9 @@ async function refresh() {
 }
 
 self.addEventListener('install', e => e.waitUntil(refresh().then(() => self.skipWaiting())));
+// Clear copies saved under the game's old name.
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
-  .then(ks => Promise.all(ks.filter(k => k !== CACHE && k.startsWith('bluffet')).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+  .then(ks => Promise.all(ks.filter(k => k.startsWith('bluffet')).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   const page = e.request.mode === 'navigate';

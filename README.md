@@ -1,4 +1,4 @@
-# Bluffet
+# Crumbluff
 
 A free pass-the-phone party word game for 3 to 20 people. Everyone lifts the lid to see the same secret word, except the bluffer, who has to fake it.
 

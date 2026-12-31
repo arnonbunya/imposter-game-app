@@ -2,7 +2,7 @@
 const $ = s => document.querySelector(s);
 const app = $('#app'), sheet = $('#sheet');
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const MIN = 3, MAX = 20, STORE = 'bluffet.v1', TIMES = [0, 1, 2, 3, 4, 5, 7, 10];
+const MIN = 3, MAX = 20, STORE = 'crumbluff.v1', OLD_STORE = 'bluffet.v1', TIMES = [0, 1, 2, 3, 4, 5, 7, 10];
 const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const X = svg('M5 5l14 14M19 5L5 19'), TICK = svg('M5 13l5 5L19 7'), UP = svg('M12 20V5M5 11l7-7 7 7'), BIN = svg('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13');
 
@@ -97,7 +97,7 @@ const views = {
   home() {
     const n = S.players.length, c = chosen(), heads = S.players.slice(0, n > 5 ? 4 : 5);
     const crew = [...S.players, ...CAST.map((_, i) => ({ cast: i }))].filter((p, i, a) => a.findIndex(q => q.cast === p.cast) === i).slice(0, 4);
-    return `<header class="hero"><div class="wrap"><div><h1>Bluffet</h1><p>Everyone gets the word. Someone is faking it.</p></div>
+    return `<header class="hero"><div class="wrap"><div><h1>Crumbluff</h1><p>Everyone gets the word. Someone is faking it.</p></div>
       <button class="round" data-do="rules" aria-label="How to play">?</button></div>
       <div class="crew">${crew.map(p => portrait(p.cast)).join('')}</div><div class="cloth"></div></header>
     <section class="counter"><div class="wrap"><div class="ticket">
@@ -319,7 +319,7 @@ sheet.addEventListener('keydown', e => {
 // ---------- Boot ----------
 function boot(handed) {
   let stored = null;
-  try { stored = JSON.parse(localStorage.getItem(STORE)); } catch {}
+  try { stored = JSON.parse(localStorage.getItem(STORE) || localStorage.getItem(OLD_STORE)); } catch {}
   adopt(stored || handed);
   draw();
 }

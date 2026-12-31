@@ -28,7 +28,7 @@ function face(x, y, look = 4, mood = 0) {
   ][mood];
   return e(-1) + e(1) + limb(brow, '#3a1230', 4.5) + `<path d="${mouth}" fill="${mood === 2 ? '#3a1230' : 'none'}" stroke="#3a1230" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`;
 }
-// Joke-shop disguise worn by an unmasked bluffer.
+// Joke-shop disguise worn by an unmasked imposter.
 const disguise = (x, y) => `<g fill="none" stroke="#3a1230" stroke-width="5"><circle cx="${x - 17}" cy="${y}" r="17"/><circle cx="${x + 17}" cy="${y}" r="17"/></g>
   <path d="M${x - 7} ${y + 3}q7 -7 14 0q9 16 -1 19q-6 3 -12 0q-10 -3 -1 -19z" fill="#f2a27e"/>
   <path d="M${x} ${y + 21}q-9 -7 -18 1q-6 6 -14 2q6 13 20 10q8 -1 12 -6q4 5 12 6q14 3 20 -10q-8 4 -14 -2q-9 -8 -18 -1z" fill="#3a1230"/>`;

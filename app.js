@@ -10,7 +10,8 @@ const X = svg('M5 5l14 14M19 5L5 19'), TICK = svg('M5 13l5 5L19 7'), UP = svg('M
 const seat = (id, cast) => ({ id, name: '', cast, score: 0 });
 const fresh = () => ({
   players: [0, 1, 2, 3].map(i => seat(i + 1, i)), nextId: 5,
-  bluffers: 1, surprise: false, clue: 'clue', minutes: 0,
+  bluffers: 1, // how many imposters; the key keeps its first name so saved settings still load
+  surprise: false, clue: 'clue', minutes: 0,
   on: PACKS.filter(p => !p.adult).map(p => p.id), custom: [], used: {},
   screen: 'home', round: null,
 });
@@ -29,7 +30,7 @@ const pick = n => { // unbiased random integer in [0, n)
   return a[0] % n;
 };
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = pick(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const maxBluffers = () => Math.max(1, Math.floor(S.players.length / 2));
+const maxImposters = () => Math.max(1, Math.floor(S.players.length / 2));
 const maxSurprise = () => Math.ceil(S.players.length / 2);
 const packs = () => [...S.custom, ...PACKS];
 const chosen = () => packs().filter(p => S.on.includes(p.id));
@@ -53,7 +54,7 @@ function deal() {
   };
   S.screen = 'deal';
 }
-// Points: everyone who was honest +1 for a clean catch; bluffers +2 for escaping, +1 for guessing the word.
+// Points: everyone who was honest +1 for a clean catch; imposters +2 for escaping, +1 for guessing the word.
 function award(outcome) {
   const R = S.round, give = (o, sign) => S.players.forEach(p => {
     const fake = R.fakes.includes(p.id);
@@ -103,11 +104,11 @@ const views = {
     <section class="counter"><div class="wrap"><div class="ticket">
       <button class="row" data-do="players"><span><b>${n} players</b><small>Names and characters</small></span>
         <span class="heads">${heads.map(head).join('')}${n > 5 ? `<span class="head more">+${n - 4}</span>` : ''}</span></button>
-      <div class="row"><span><b>Bluffers</b><small>${S.surprise ? 'Nobody knows how many' : `Up to ${maxBluffers()} with ${n} players`}</small></span>
-        <span class="step"><button data-do="fewer" aria-label="Fewer bluffers" ${S.surprise || S.bluffers < 2 ? 'disabled' : ''}>−</button><output>${S.surprise ? '?' : S.bluffers}</output>
-        <button data-do="extra" aria-label="More bluffers" ${S.surprise || S.bluffers >= maxBluffers() ? 'disabled' : ''}>+</button></span></div>
-      <button class="row" data-do="surprise" role="switch" aria-checked="${S.surprise}"><span><b>Chef’s surprise</b><small>A random number of bluffers each round, from 1 to ${maxSurprise()}</small></span><span class="switch"></span></button>
-      <div class="row col"><span><b>What the bluffer sees</b><small>${{ none: 'Nothing at all. Good luck.', pack: 'Only which pack the word came from', clue: 'A one-word clue, loosely related' }[S.clue]}</small></span>
+      <div class="row"><span><b>Imposters</b><small>${S.surprise ? 'Nobody knows how many' : `Up to ${maxImposters()} with ${n} players`}</small></span>
+        <span class="step"><button data-do="fewer" aria-label="Fewer imposters" ${S.surprise || S.bluffers < 2 ? 'disabled' : ''}>−</button><output>${S.surprise ? '?' : S.bluffers}</output>
+        <button data-do="extra" aria-label="More imposters" ${S.surprise || S.bluffers >= maxImposters() ? 'disabled' : ''}>+</button></span></div>
+      <button class="row" data-do="surprise" role="switch" aria-checked="${S.surprise}"><span><b>Chef’s surprise</b><small>A random number of imposters each round, from 1 to ${maxSurprise()}</small></span><span class="switch"></span></button>
+      <div class="row col"><span><b>What the imposter sees</b><small>${{ none: 'Nothing at all. Good luck.', pack: 'Only which pack the word came from', clue: 'A one-word clue, loosely related' }[S.clue]}</small></span>
         <span class="seg">${[['none', 'Nothing'], ['pack', 'Pack name'], ['clue', 'A clue']].map(([k, t]) => `<button data-do="clue" data-v="${k}" aria-pressed="${S.clue === k}">${t}</button>`).join('')}</span></div>
       <button class="row" data-do="packs"><span><b>${c.length} word pack${c.length === 1 ? '' : 's'}</b><small>${esc(c.slice(0, 3).map(p => p.name).join(', '))}${c.length > 3 ? ' and more' : ''}</small></span><span class="link" style="display:grid;place-items:center">Choose</span></button>
       <div class="row"><span><b>Talk time</b><small>${S.minutes ? 'A bell rings when it’s up' : 'Talk as long as you like'}</small></span>
@@ -130,18 +131,18 @@ const views = {
   },
   talk() {
     const R = S.round, p = R.people[R.first], left = leftNow(), timed = R.endAt || R.left || R.rang;
-    return `<section class="stage talk"><div class="wrap bar"><span>${S.surprise ? 'Bluffers: who knows' : R.fakes.length === 1 ? '1 bluffer at the table' : `${R.fakes.length} bluffers at the table`}</span><button class="round" data-do="quit" aria-label="End this round">${X}</button></div>
+    return `<section class="stage talk"><div class="wrap bar"><span>${S.surprise ? 'Imposters: who knows' : R.fakes.length === 1 ? '1 imposter at the table' : `${R.fakes.length} imposters at the table`}</span><button class="round" data-do="quit" aria-label="End this round">${X}</button></div>
       <div class="wrap mid"><div class="big" style="background:${CAST[p.cast].bg}">${portrait(p.cast)}</div><h2>${esc(p.name)} goes first</h2>
       <p>Take turns saying one word about the secret. Then argue, point fingers and vote.</p>
       ${timed ? `<div class="clock ${left ? '' : 'end'}" role="timer">${left ? clockText(left) : 'Time!'}</div>
         <div class="pair"><button class="pill" data-do="pause" ${left ? '' : 'disabled'}>${R.endAt ? 'Pause' : 'Resume'}</button><button class="pill" data-do="more">Add 30 sec</button></div>` : ''}</div>
-      <div class="wrap" style="padding-bottom:5px"><button class="go" data-do="reveal">Unmask the bluffer</button></div></section>`;
+      <div class="wrap" style="padding-bottom:5px"><button class="go" data-do="reveal">Unmask the imposter</button></div></section>`;
   },
   result() {
     const R = S.round, f = R.people.filter(p => R.fakes.includes(p.id)), one = f.length === 1;
     const top = S.players.map((p, i) => ({ n: label(p, i), s: p.score })).filter(p => p.s > 0).sort((a, b) => b.s - a.s);
     return `<section class="stage result"><div class="wrap bar"><span></span><button class="round" data-do="menu" aria-label="Back to setup">${X}</button></div>
-      <div class="wrap mid"><h2>${one ? 'The bluffer was' : 'The bluffers were'}</h2>
+      <div class="wrap mid"><h2>${one ? 'The imposter was' : 'The imposters were'}</h2>
       <div class="fakes ${f.length > 2 ? 'n3' : ''}">${f.map(p => `<div><span style="background:${CAST[p.cast].bg}">${portrait(p.cast, true)}</span>${esc(p.name)}</div>`).join('')}</div>
       <div class="answer">The word was<strong>${esc(R.word)}</strong><span class="note">${esc(R.pack)}${S.clue === 'clue' ? ` · clue: ${esc(R.clue)}` : ''}</span></div>
       <div class="score"><p><b>How did it go?</b></p><div class="seg">${[['caught', 'Caught'], ['guessed', 'Caught, but guessed it'], ['escaped', 'Got away']].map(([k, t]) => `<button data-do="award" data-v="${k}" aria-pressed="${R.outcome === k}">${t}</button>`).join('')}</div>
@@ -170,7 +171,7 @@ function bindLid() {
     const fake = R.fakes.includes(p.id);
     word.className = 'word' + (fake ? ' fake' : '') + (!fake && R.word.length > 11 ? ' long' : '');
     word.innerHTML = fake
-      ? `<strong>Bluffer!</strong><span>${{ none: 'You don’t know the word. Blend in.', pack: `Pack: ${esc(R.pack)}`, clue: `Clue: ${esc(R.clue)}` }[S.clue]}</span>`
+      ? `<strong>Imposter!</strong><span>${{ none: 'You don’t know the word. Blend in.', pack: `Pack: ${esc(R.pack)}`, clue: `Clue: ${esc(R.clue)}` }[S.clue]}</span>`
       : `<strong>${esc(R.word)}</strong><span>${esc(R.pack)}</span>`;
     word.hidden = false;
   };
@@ -216,11 +217,11 @@ const top = t => `<div class="top"><h2 id="sheet-title">${t}</h2><button class="
 const sheets = {
   rules: () => top('How to play') + `<div class="scroll"><ol>
     <li>Pass the phone around. Each player slides the lid up, reads, and lets go.</li>
-    <li>Everyone sees the same secret word, except the bluffer. They have to act like they know it.</li>
-    <li>Take turns saying one word about the secret. Too obvious helps the bluffer. Too vague makes you look guilty.</li>
+    <li>Everyone sees the same secret word, except the imposter. They have to act like they know it.</li>
+    <li>Take turns saying one word about the secret. Too obvious helps the imposter. Too vague makes you look guilty.</li>
     <li>Go round again if you like, then vote on who’s faking.</li>
-    <li>If you catch the bluffer, they get one guess at the word to save themselves.</li></ol>
-    <p class="note">Scores are optional. A clean catch gives everyone else 1 point. A bluffer earns 1 for guessing the word, or 2 for getting away with it.</p></div>
+    <li>If you catch the imposter, they get one guess at the word to save themselves.</li></ol>
+    <p class="note">Scores are optional. A clean catch gives everyone else 1 point. An imposter earns 1 for guessing the word, or 2 for getting away with it.</p></div>
     <div class="bottom"><button class="go" data-do="close">Let’s play</button></div>`,
   players: () => top(`${S.players.length} players`) + `<div class="scroll">${S.players.map((p, i) => `<div class="seat">
       <button data-do="swap" data-v="${p.id}" aria-label="Change character for ${esc(label(p, i))}">${head(p)}</button>
@@ -282,7 +283,7 @@ const acts = {
   award: v => { award(v); draw(); },
   menu() { S.round = null; S.screen = 'home'; if (sheet.open) sheet.close(); else draw(); },
   add: addPlayer,
-  drop(v) { S.players = S.players.filter(p => p.id !== +v); S.bluffers = Math.min(S.bluffers, maxBluffers()); save(); show('players'); },
+  drop(v) { S.players = S.players.filter(p => p.id !== +v); S.bluffers = Math.min(S.bluffers, maxImposters()); save(); show('players'); },
   swap(v) {
     const p = player(v), taken = S.players.filter(q => q !== p).map(q => q.cast);
     let c = p.cast; do c = (c + 1) % CAST.length; while (taken.includes(c) && c !== p.cast);

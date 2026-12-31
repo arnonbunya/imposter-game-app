@@ -1,10 +1,10 @@
 # Crumbluff
 
-A free pass-the-phone party word game for 3 to 20 people. Everyone lifts the lid to see the same secret word, except the bluffer, who has to fake it.
+A free pass-the-phone party word game for 3 to 20 people. Everyone lifts the lid to see the same secret word, except the imposter, who has to fake it.
 
 - 18 word packs (540 words with clues), plus your own custom packs
-- Choose the number of bluffers, or let Chef's surprise pick at random
-- Bluffers can see nothing, the pack name, or a one-word clue
+- Choose the number of imposters, or let Chef's surprise pick at random
+- Imposters can see nothing, the pack name, or a one-word clue
 - Optional talk timer and running scores
 - Names, settings and scores stay on your phone. No accounts, no ads, no tracking.
 

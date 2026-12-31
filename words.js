@@ -1,4 +1,4 @@
-// Word packs. Each line is "Word|clue"; the clue is what the bluffer may see.
+// Word packs. Each line is "Word|clue"; the clue is what the imposter may see.
 // Clues are deliberately loose: helpful enough to bluff with, too vague to give the word away.
 const PACKS = [
 { id:'home', name:'Around the house', blurb:'Things within ten steps of the sofa', words:`

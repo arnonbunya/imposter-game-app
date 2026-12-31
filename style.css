@@ -116,11 +116,16 @@ dialog::backdrop{background:rgba(58,18,48,.6)}
 dialog[open]{display:flex;flex-direction:column;animation:up .22s ease-out}
 @keyframes up{from{transform:translateY(60px)}}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px 12px;border-bottom:2px dashed var(--line)}
+.top h2:focus{outline:0}
 .top h2{font-size:28px;color:var(--tomato)}
 .top .round{background:#f7e6cd}
 .scroll{overflow-y:auto;overscroll-behavior:contain;padding:4px 18px 18px;flex:1}
 .bottom{padding:12px 18px calc(var(--pb) + 5px);border-top:2px dashed var(--line);display:grid;gap:10px}
-.seat{display:flex;align-items:center;gap:10px;padding-block:7px}
+.seat{display:flex;align-items:center;gap:8px;padding-block:7px;background:var(--paper)}
+.grip{width:32px;height:54px;margin-left:-8px;display:grid;place-items:center;color:var(--soft);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.grip svg{width:22px}
+.sorting{user-select:none;-webkit-user-select:none}.sorting .seat{transition:transform .16s}
+.sorting .held{transition:none;position:relative;z-index:1;border-radius:16px;box-shadow:0 6px 20px rgba(58,18,48,.3)}.held .grip{cursor:grabbing;color:var(--ink)}
 .seat button{flex:none}
 .seat .head{width:54px;height:54px;margin:0;border:0}
 input,textarea{width:100%;min-height:50px;border:2px solid var(--line);border-radius:14px;background:#fff;padding:10px 14px;font-weight:700;font-size:17px}

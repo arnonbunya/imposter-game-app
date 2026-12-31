@@ -1,1 +1,31 @@
-# imposter-game-app
+# Bluffet
+
+A free pass-the-phone party word game for 3 to 20 people. Everyone lifts the lid to see the same secret word, except the bluffer, who has to fake it.
+
+- 18 word packs (540 words with clues), plus your own custom packs
+- Choose the number of bluffers, or let Chef's surprise pick at random
+- Bluffers can see nothing, the pack name, or a one-word clue
+- Optional talk timer and running scores
+- Names, settings and scores stay on your phone. No accounts, no ads, no tracking.
+
+## Run it
+
+It's a static site with no build step. Serve the folder and open it:
+
+    python3 -m http.server 8000
+
+## Host it
+
+Any static host works: publish the repository root. Over HTTPS it can be added to the Home Screen and works offline after the first visit.
+
+## Files
+
+| File | What's in it |
+| --- | --- |
+| `words.js` | Word packs, one `Word\|clue` per line |
+| `art.js` | The characters and the serving lid, drawn in SVG |
+| `app.js` | Rules, screens and saved settings |
+| `style.css` | Look and layout |
+| `sw.js` | Offline support |
+
+The name, characters, artwork and word lists are original to this project.

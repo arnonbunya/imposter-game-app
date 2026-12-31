@@ -16,7 +16,11 @@ It's a static site with no build step. Serve the folder and open it:
 
 ## Host it
 
-Any static host works: publish the repository root. Over HTTPS it can be added to the Home Screen and works offline after the first visit.
+Any static host with HTTPS works. `netlify.toml` is set up for Netlify: import this repository, pick the branch, deploy. Later pushes to that branch update the site.
+
+To play offline, open the site in Safari, add it to the Home Screen, and open it from there once while online. The setup screen says when it is saved. Updates arrive in the background and show the next time the game is opened.
+
+If you add a file the game needs, list it in `FILES` in `sw.js`.
 
 ## Files
 
@@ -28,4 +32,4 @@ Any static host works: publish the repository root. Over HTTPS it can be added t
 | `style.css` | Look and layout |
 | `sw.js` | Offline support |
 
-The name, characters, artwork and word lists are original to this project.
+The name, characters, artwork and word lists are original to this project. The Figtree and Shrikhand fonts are bundled under the SIL Open Font License (see `fonts/`).

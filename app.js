@@ -86,6 +86,13 @@ const head = p => `<span class="head" style="background:${CAST[p.cast].bg}">${po
 const clockText = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const leftNow = () => { const R = S.round; return R.endAt ? Math.max(0, Math.ceil((R.endAt - Date.now()) / 1000)) : R.left; };
 
+// Offline copy: the service worker saves every file before it reports ready.
+let saved = false;
+const installed = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const offlineNote = () => !saved ? '' : installed()
+  ? `<p class="offline">${TICK}Saved on this phone. Plays offline.</p>`
+  : `<p class="offline">To play offline, add this page to your Home Screen, then open it from there once while online.</p>`;
+
 const views = {
   home() {
     const n = S.players.length, c = chosen(), heads = S.players.slice(0, n > 5 ? 4 : 5);
@@ -106,7 +113,7 @@ const views = {
       <div class="row"><span><b>Talk time</b><small>${S.minutes ? 'A bell rings when it’s up' : 'Talk as long as you like'}</small></span>
         <span class="step"><button data-do="shorter" aria-label="Less time" ${S.minutes ? '' : 'disabled'}>−</button><output>${S.minutes ? S.minutes + ':00' : 'Off'}</output>
         <button data-do="longer" aria-label="More time" ${S.minutes === TIMES.at(-1) ? 'disabled' : ''}>+</button></span></div>
-    </div></div></section>
+    </div><div id="offline">${offlineNote()}</div></div></section>
     <div class="dock"><div class="wrap"><button class="go" data-do="start">Start round</button></div></div>`;
   },
   deal() {
@@ -311,13 +318,16 @@ sheet.addEventListener('keydown', e => {
 
 // ---------- Boot ----------
 function boot(handed) {
-  let saved = null;
-  try { saved = JSON.parse(localStorage.getItem(STORE)); } catch {}
-  adopt(saved || handed);
+  let stored = null;
+  try { stored = JSON.parse(localStorage.getItem(STORE)); } catch {}
+  adopt(stored || handed);
   draw();
 }
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => S);
 if (hot?.ready) hot.ready(boot); else boot(hot?.data);
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js')
+  .then(() => navigator.serviceWorker.ready)
+  .then(() => { saved = true; const el = $('#offline'); if (el) el.innerHTML = offlineNote(); return navigator.storage?.persist?.(); })
+  .catch(() => {});
 }

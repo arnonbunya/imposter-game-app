@@ -83,6 +83,6 @@ function portrait(i, masked) {
   const c = CAST[i % CAST.length];
   return `<svg viewBox="0 0 200 200" aria-hidden="true">${c.draw()}${masked ? disguise(...c.f) : ''}</svg>`;
 }
-const LID = `<svg viewBox="0 0 320 210" aria-hidden="true"><defs><linearGradient id="steel" x1="0" x2="1"><stop offset="0" stop-color="#c9d3da"/><stop offset=".25" stop-color="#ffffff"/><stop offset=".55" stop-color="#c3ced6"/><stop offset="1" stop-color="#7f8f9b"/></linearGradient></defs>
+const LID = `<svg viewBox="0 0 320 216" aria-hidden="true"><defs><linearGradient id="steel" x1="0" x2="1"><stop offset="0" stop-color="#c9d3da"/><stop offset=".25" stop-color="#ffffff"/><stop offset=".55" stop-color="#c3ced6"/><stop offset="1" stop-color="#7f8f9b"/></linearGradient></defs>
   <path d="M10 186C10 86 76 14 160 14S310 86 310 186Z" fill="url(#steel)"/><path d="M42 160C48 96 84 52 124 40" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/><path d="M262 78q22 34 26 78" fill="none" stroke="#6d7d89" stroke-width="6" stroke-linecap="round" opacity=".5"/>
-  <rect x="0" y="182" width="320" height="24" rx="12" fill="#8a9aa6"/><rect x="0" y="182" width="320" height="13" rx="6.5" fill="#e6ecf0"/></svg>`;
+  <rect x="0" y="180" width="320" height="34" rx="15" fill="#8a9aa6"/><rect x="0" y="180" width="320" height="28" rx="14" fill="#eef2f5"/></svg>`;

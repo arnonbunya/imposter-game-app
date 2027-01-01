@@ -96,6 +96,10 @@ const offlineNote = () => !saved ? '' : installed()
   ? `<p class="offline">${TICK}Saved on this phone. Plays offline.</p>`
   : `<p class="offline">To play offline, add this page to your Home Screen, then open it from there once while online.</p>`;
 
+// Small wordmark so clips and screenshots show the game's name. It sits in the top bar while talking and on
+// the results, and on the lid's rim while dealing: always in frame, and never beside the secret word.
+const MARK = '<span class="mark" aria-hidden="true">Crumbluff</span>';
+
 const views = {
   home() {
     const n = S.players.length, c = chosen(), heads = S.players.slice(0, n > 5 ? 4 : 5);
@@ -126,14 +130,14 @@ const views = {
       <div class="wrap bar"><span>${R.turn + 1} of ${R.people.length}</span><button class="round" data-do="quit" aria-label="End this round">${X}</button></div>
       <div class="wrap who"><p>Phone goes to</p><h2>${esc(p.name)}</h2></div>
       <div class="table"><div class="serve"><div class="plate"></div><div class="word" aria-live="polite" hidden></div>
-        <button class="lid" aria-label="Lift the lid to see your word"><span class="rider">${portrait(p.cast)}</span>${LID}<i>${UP}Slide up</i></button></div></div>
+        <button class="lid" aria-label="Lift the lid to see your word"><span class="rider">${portrait(p.cast)}</span>${LID}${MARK}<i>${UP}Slide up</i></button></div></div>
       <div class="wrap foot">${R.seen
         ? `<button class="go alt" data-do="next">${next ? 'Got it. Pass the phone' : 'Got it. Let’s talk'}</button><p class="hint">${next ? `${esc(next.name)} is next` : 'That’s everyone'}</p>`
         : '<p>Slide the lid up to see your word.<br>Keep it to yourself.</p>'}</div></section>`;
   },
   talk() {
     const R = S.round, p = R.people[R.first], left = leftNow(), timed = R.endAt || R.left || R.rang;
-    return `<section class="stage talk"><div class="wrap bar"><span>${S.surprise ? 'Imposters: who knows' : R.fakes.length === 1 ? '1 imposter at the table' : `${R.fakes.length} imposters at the table`}</span><button class="round" data-do="quit" aria-label="End this round">${X}</button></div>
+    return `<section class="stage talk"><div class="wrap bar"><span>${S.surprise ? 'Imposters: ?' : R.fakes.length === 1 ? '1 imposter' : `${R.fakes.length} imposters`}</span>${MARK}<button class="round" data-do="quit" aria-label="End this round">${X}</button></div>
       <div class="wrap mid"><div class="big" style="background:${CAST[p.cast].bg}">${portrait(p.cast)}</div><h2>${esc(p.name)} goes first</h2>
       <p>Take turns saying one word about the secret. Then argue, point fingers and vote.</p>
       ${timed ? `<div class="clock ${left ? '' : 'end'}" role="timer">${left ? clockText(left) : 'Time!'}</div>
@@ -143,7 +147,7 @@ const views = {
   result() {
     const R = S.round, f = R.people.filter(p => R.fakes.includes(p.id)), one = f.length === 1;
     const top = S.players.map((p, i) => ({ n: label(p, i), s: p.score })).filter(p => p.s > 0).sort((a, b) => b.s - a.s);
-    return `<section class="stage result"><div class="wrap bar"><span></span><button class="round" data-do="menu" aria-label="Back to setup">${X}</button></div>
+    return `<section class="stage result"><div class="wrap bar"><span></span>${MARK}<button class="round" data-do="menu" aria-label="Back to setup">${X}</button></div>
       <div class="wrap mid"><h2>${one ? 'The imposter was' : 'The imposters were'}</h2>
       <div class="fakes ${f.length > 2 ? 'n3' : ''}">${f.map(p => `<div><span style="background:${CAST[p.cast].bg}">${portrait(p.cast, true)}</span>${esc(p.name)}</div>`).join('')}</div>
       <div class="answer">The word was<strong>${esc(R.word)}</strong><span class="note">${esc(R.pack)}${S.clue === 'clue' ? ` · clue: ${esc(R.clue)}` : ''}</span></div>
@@ -282,6 +286,7 @@ sheet.addEventListener('pointerdown', e => {
   const row = grip.closest('.seat'), list = row.parentElement, box = list.parentElement, rows = [...list.children];
   const from = rows.indexOf(row), h = row.offsetHeight, last = rows.length - 1;
   const inList = () => y - list.getBoundingClientRect().top;
+  sheet.getAnimations().forEach(a => a.finish()); // measure from where the sheet will rest, not mid-slide
   let y = e.clientY, to = from, frame;
   const grab = inList();
   const place = () => {

@@ -4,7 +4,7 @@ const app = $('#app'), sheet = $('#sheet');
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const MIN = 3, MAX = 20, STORE = 'crumbluff.v1', OLD_STORE = 'bluffet.v1', TIMES = [0, 1, 2, 3, 4, 5, 7, 10];
 const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-const X = svg('M5 5l14 14M19 5L5 19'), TICK = svg('M5 13l5 5L19 7'), UP = svg('M12 20V5M5 11l7-7 7 7'), BIN = svg('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13');
+const X = svg('M5 5l14 14M19 5L5 19'), TICK = svg('M5 13l5 5L19 7'), UP = svg('M12 20V5M5 11l7-7 7 7'), GRIP = svg('M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01'), BIN = svg('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13');
 
 // ---------- State ----------
 const seat = (id, cast) => ({ id, name: '', cast, score: 0 });
@@ -68,10 +68,12 @@ function award(outcome) {
 }
 
 // ---------- Sound and wake lock ----------
+// Inside the iPhone app, these messages reach ios/Crumbluff/GameView.swift. On the web they do nothing.
+const native = msg => window.webkit?.messageHandlers?.game?.postMessage(msg);
 let audio, wake;
 const unlock = () => { try { audio ??= new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch {} };
 function ding() {
-  navigator.vibrate?.([200, 100, 200]);
+  native('time'); navigator.vibrate?.([200, 100, 200]);
   if (!audio) return;
   [0, .28, .56].forEach((t, i) => {
     const o = audio.createOscillator(), g = audio.createGain(), at = audio.currentTime + t;
@@ -159,6 +161,7 @@ function draw() {
   $('meta[name=theme-color]').content = S.screen === 'deal' ? CAST[S.round.people[S.round.turn].cast].bg : S.screen === 'result' ? '#e5391f' : '#ffc62e';
   if (S.screen === 'deal') bindLid();
   if (S.screen !== 'home') awake();
+  native(S.screen === 'home' ? 'sleep' : 'awake');
   save();
 }
 
@@ -190,7 +193,7 @@ function bindLid() {
     if (from === null) return;
     const y = Math.max(0, Math.min(from - e.clientY, lid.offsetWidth * .72));
     if (y > 4) fill();
-    if (y > lid.offsetWidth * .42) far = true;
+    if (y > lid.offsetWidth * .42 && !far) { far = true; native('tap'); }
     lift(y);
   };
   lid.onpointerup = lid.onpointercancel = close;
@@ -213,7 +216,7 @@ setInterval(() => {
 
 // ---------- Sheets ----------
 let editing = null;
-const top = t => `<div class="top"><h2 id="sheet-title">${t}</h2><button class="round" data-do="close" aria-label="Close">${X}</button></div>`;
+const top = t => `<div class="top"><h2 id="sheet-title" tabindex="-1" autofocus>${t}</h2><button class="round" data-do="close" aria-label="Close">${X}</button></div>`;
 const sheets = {
   rules: () => top('How to play') + `<div class="scroll"><ol>
     <li>Pass the phone around. Each player slides the lid up, reads, and lets go.</li>
@@ -221,13 +224,15 @@ const sheets = {
     <li>Take turns saying one word about the secret. Too obvious helps the imposter. Too vague makes you look guilty.</li>
     <li>Go round again if you like, then vote on who’s faking.</li>
     <li>If you catch the imposter, they get one guess at the word to save themselves.</li></ol>
-    <p class="note">Scores are optional. A clean catch gives everyone else 1 point. An imposter earns 1 for guessing the word, or 2 for getting away with it.</p></div>
+    <p class="note">Scores are optional. A clean catch gives everyone else 1 point. An imposter earns 1 for guessing the word, or 2 for getting away with it.</p>
+    <div class="tools"><button data-do="privacy">Privacy</button></div></div>
     <div class="bottom"><button class="go" data-do="close">Let’s play</button></div>`,
-  players: () => top(`${S.players.length} players`) + `<div class="scroll">${S.players.map((p, i) => `<div class="seat">
+  players: () => top(`${S.players.length} players`) + `<div class="scroll"><div class="seats">${S.players.map((p, i) => `<div class="seat" data-id="${p.id}">
+      <button class="grip" id="grip-${p.id}" aria-label="Move ${esc(label(p, i))}. Drag, or use the up and down arrow keys">${GRIP}</button>
       <button data-do="swap" data-v="${p.id}" aria-label="Change character for ${esc(label(p, i))}">${head(p)}</button>
       <input id="name-${p.id}" data-id="${p.id}" value="${esc(p.name)}" placeholder="Player ${i + 1}" maxlength="16" autocomplete="off" autocapitalize="words" enterkeyhint="next" aria-label="Name of player ${i + 1}">
-      <button class="bin" data-do="drop" data-v="${p.id}" aria-label="Remove ${esc(label(p, i))}" ${S.players.length <= MIN ? 'disabled' : ''}>${BIN}</button></div>`).join('')}
-      <p class="note">Tap a character to swap it. You need at least ${MIN} players.</p>
+      <button class="bin" data-do="drop" data-v="${p.id}" aria-label="Remove ${esc(label(p, i))}" ${S.players.length <= MIN ? 'disabled' : ''}>${BIN}</button></div>`).join('')}</div><p class="sr" id="moved" role="status"></p>
+      <p class="note">Drag the dots to change who gets the phone when. Tap a character to swap it. You need at least ${MIN} players.</p>
       <div class="tools"><button data-do="add" ${S.players.length >= MAX ? 'disabled' : ''}>Add player</button>${S.players.some(p => p.score) ? '<button data-do="zero">Reset scores</button>' : ''}</div></div>
     <div class="bottom"><button class="go" data-do="close">Done</button></div>`,
   packs: () => top('Word packs') + `<div class="scroll"><div class="tools"><button data-do="make">Make your own</button><button data-do="all">All</button><button data-do="none">None</button></div>
@@ -240,6 +245,9 @@ const sheets = {
     <label class="field"><span>Words, one per line</span><textarea id="pack-words" placeholder="Sunburn, Red&#10;Lost luggage, Panic&#10;Hotel breakfast">${esc(editing.text)}</textarea></label>
     <p class="note">Add a comma and a clue if you want one. Words without a clue show the pack name instead.</p><p class="note" id="pack-error" role="alert" style="color:#a3200c;font-weight:800"></p></div>
     <div class="bottom"><button class="go" data-do="keep">Save pack</button>${editing.id ? '<button class="link" data-do="bin">Delete this pack</button>' : ''}</div>`,
+  privacy: () => top('Privacy') + `<div class="scroll"><p style="padding-block:12px">Player names, word packs, scores and settings stay on this device. Crumbluff has no accounts, ads or tracking, and never sends what you type anywhere.</p>
+    <p>To erase everything, delete the app, or clear this site’s data in your browser.</p></div>
+    <div class="bottom"><button class="go" data-do="rules">Back to the rules</button></div>`,
   quit: () => top('End this round?') + `<div class="bottom" style="border:0"><button class="go" data-do="menu">End round</button><button class="link" data-do="close">Keep playing</button></div>`,
 };
 let open = null;
@@ -262,12 +270,64 @@ function addPlayer() {
   const p = seat(S.nextId++, free.length ? free[0] : pick(CAST.length));
   S.players.push(p); show('players'); $('#name-' + p.id).focus();
 }
+// Drag a player's handle to reorder. Positions are measured against the list itself, so scrolling
+// mid-drag stays in step. Placeholder numbers follow the order the rows would land in.
+function movePlayer(from, to) {
+  S.players.splice(to, 0, ...S.players.splice(from, 1));
+  save(); show('players');
+}
+sheet.addEventListener('pointerdown', e => {
+  const grip = e.target.closest('.grip');
+  if (!grip || e.button || !e.isPrimary) return;
+  const row = grip.closest('.seat'), list = row.parentElement, box = list.parentElement, rows = [...list.children];
+  const from = rows.indexOf(row), h = row.offsetHeight, last = rows.length - 1;
+  const inList = () => y - list.getBoundingClientRect().top;
+  let y = e.clientY, to = from, frame;
+  const grab = inList();
+  const place = () => {
+    const dy = Math.max(-from * h, Math.min(inList() - grab, (last - from) * h));
+    row.style.transform = `translateY(${dy}px)`;
+    const now = from + Math.round(dy / h);
+    if (now === to) return;
+    to = now;
+    rows.forEach((r, i) => {
+      const at = i === from ? to : i > from && i <= to ? i - 1 : i < from && i >= to ? i + 1 : i;
+      if (i !== from) r.style.transform = at === i ? '' : `translateY(${(at - i) * h}px)`;
+      r.querySelector('input').placeholder = `Player ${at + 1}`;
+    });
+  };
+  const tick = () => { // scroll long lists when held near an edge
+    if (!row.isConnected) return;
+    const b = box.getBoundingClientRect(), edge = 48;
+    const pull = y < b.top + edge ? y - b.top - edge : y > b.bottom - edge ? y - b.bottom + edge : 0;
+    if (pull) { box.scrollTop += Math.max(-10, Math.min(10, pull / 4)); place(); }
+    frame = requestAnimationFrame(tick);
+  };
+  const end = ok => { cancelAnimationFrame(frame); if (row.isConnected) movePlayer(from, ok ? to : from); };
+  e.preventDefault();
+  grip.setPointerCapture(e.pointerId);
+  row.classList.add('held'); list.classList.add('sorting');
+  grip.onpointermove = m => { y = m.clientY; place(); };
+  grip.onpointerup = () => end(true);
+  grip.onpointercancel = () => end(false);
+  frame = requestAnimationFrame(tick);
+});
+sheet.addEventListener('keydown', e => {
+  const row = e.target.closest('.grip')?.closest('.seat'), step = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+  if (!row || !step) return;
+  e.preventDefault();
+  const from = S.players.findIndex(p => p.id === +row.dataset.id), to = from + step;
+  if (to < 0 || to >= S.players.length) return;
+  movePlayer(from, to);
+  $('#grip-' + row.dataset.id).focus();
+  $('#moved').textContent = `${label(S.players[to], to)} is now number ${to + 1} of ${S.players.length}`;
+});
 const player = id => S.players.find(p => p.id === +id);
 
 // ---------- Actions ----------
 const home = f => () => { f(); draw(); };
 const acts = {
-  rules: () => show('rules'), players: () => show('players'), packs: () => show('packs'), quit: () => show('quit'), close: () => sheet.close(),
+  rules: () => show('rules'), privacy: () => show('privacy'), players: () => show('players'), packs: () => show('packs'), quit: () => show('quit'), close: () => sheet.close(),
   fewer: home(() => S.bluffers--), extra: home(() => S.bluffers++), surprise: home(() => S.surprise = !S.surprise),
   clue: v => { S.clue = v; draw(); },
   shorter: home(() => S.minutes = TIMES[TIMES.indexOf(S.minutes) - 1]), longer: home(() => S.minutes = TIMES[TIMES.indexOf(S.minutes) + 1]),

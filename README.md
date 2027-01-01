@@ -10,26 +10,30 @@ A free pass-the-phone party word game for 3 to 20 people. Everyone lifts the lid
 
 ## Run it
 
-It's a static site with no build step. Serve the folder and open it:
+It's a static site with no build step. Serve the `web` folder and open it:
 
-    python3 -m http.server 8000
+    python3 -m http.server 8000 --directory web
 
 ## Host it
 
-Any static host with HTTPS works. `netlify.toml` is set up for Netlify: import this repository, pick the branch, deploy. Later pushes to that branch update the site.
+Any static host with HTTPS works. `netlify.toml` is set up for Netlify: it publishes the `web` folder from `main`, so anything merged to `main` goes live.
 
 To play offline, open the site in Safari, add it to the Home Screen, and open it from there once while online. The setup screen says when it is saved. Updates arrive in the background and show the next time the game is opened.
 
-If you add a file the game needs, list it in `FILES` in `sw.js`.
+If you add a file the game needs, list it in `FILES` in `web/sw.js`.
+
+## iPhone app
+
+`ios/Crumbluff.xcodeproj` is a small native app with the `web` folder packaged inside it, so both versions share one copy of the game. Open it in Xcode 26 or later and press Run. `ios/APP_STORE.md` covers submitting it.
 
 ## Files
 
 | File | What's in it |
 | --- | --- |
-| `words.js` | Word packs, one `Word\|clue` per line |
-| `art.js` | The characters and the serving lid, drawn in SVG |
-| `app.js` | Rules, screens and saved settings |
-| `style.css` | Look and layout |
-| `sw.js` | Offline support |
+| `web/words.js` | Word packs, one `Word\|clue` per line |
+| `web/art.js` | The characters and the serving lid, drawn in SVG |
+| `web/app.js` | Rules, screens and saved settings |
+| `web/style.css` | Look and layout |
+| `web/sw.js` | Offline support |
 
 The name, characters, artwork and word lists are original to this project. The Figtree and Shrikhand fonts are bundled under the SIL Open Font License (see `fonts/`).
